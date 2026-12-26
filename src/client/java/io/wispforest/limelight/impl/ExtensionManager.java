@@ -1,14 +1,15 @@
 package io.wispforest.limelight.impl;
 
-import io.wispforest.owo.util.Observable;
 import io.wispforest.limelight.api.LimelightEntrypoint;
 import io.wispforest.limelight.api.extension.LimelightExtension;
+import io.wispforest.limelight.impl.util.Observable;
 import io.wispforest.limelight.impl.util.ReactiveUtils;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,11 +17,10 @@ import java.util.Map;
 public final class ExtensionManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("Limelight/ExtensionManager");
     private static final Map<Identifier, LimelightExtension> EXTENSIONS_BY_ID = new HashMap<>();
-    private static List<LimelightExtension> EXTENSIONS;
+    private static List<LimelightExtension> EXTENSIONS = List.of();
     private static Observable<List<LimelightExtension>> ENABLED_EXTENSIONS;
 
     private ExtensionManager() {
-
     }
 
     public static void init() {
@@ -53,13 +53,13 @@ public final class ExtensionManager {
         EXTENSIONS_BY_ID.putAll(extensions);
 
         EXTENSIONS = EXTENSIONS_BY_ID.values().stream().toList();
+        Limelight.CONFIG.notifyExtensionsChanged();
 
         LOGGER.info("Loaded {} Limelight extensions.", EXTENSIONS_BY_ID.size());
 
-        // glisco makes a dollar, I make a dime, that's why I write shit code on company time
-        ENABLED_EXTENSIONS = ReactiveUtils.map(ReactiveUtils.from(Limelight.CONFIG.<java.util.Map<net.minecraft.util.Identifier,java.lang.Boolean>>optionForKey(Limelight.CONFIG.keys.enabledExtensions)), e -> {
-            java.util.List<LimelightExtension> enabled = new java.util.ArrayList<>(EXTENSIONS);
-            enabled.removeIf(x -> !e.getOrDefault(x.id(), true));
+        ENABLED_EXTENSIONS = ReactiveUtils.map(Limelight.CONFIG.enabledExtensionsObservable(), map -> {
+            List<LimelightExtension> enabled = new ArrayList<>(EXTENSIONS);
+            enabled.removeIf(x -> !map.getOrDefault(x.id(), true));
             return enabled;
         });
     }

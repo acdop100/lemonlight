@@ -1,8 +1,8 @@
 package io.wispforest.limelight.api.entry;
 
 import io.wispforest.limelight.api.util.CancellationToken;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.concurrent.CompletableFuture;
@@ -28,11 +28,10 @@ public interface ResultGatherContext {
     boolean matches(String... parts);
 
     /**
-     * Starts tracking a future. While any tracked future is pending, Limelight will show a progress indicator (WIP),
-     * and any future that rejects will show the error in the log. Additionally, all tracked futures are cancelled when
-     * {@link #cancellationToken()} is cancelled.
+     * Starts tracking a future. Any future that rejects will show the error in the log. Additionally, all tracked
+     * futures are cancelled when {@link #cancellationToken()} is cancelled.
      *
-     * @param future the future track
+     * @param future the future to track
      */
     void trackFuture(CompletableFuture<?> future);
 
@@ -44,10 +43,10 @@ public interface ResultGatherContext {
     /**
      * @return the player that opened the screen
      */
-    ClientPlayerEntity player();
+    LocalPlayer player();
 
     /**
      * @return the current Minecraft client instance
      */
-    MinecraftClient client();
+    Minecraft client();
 }

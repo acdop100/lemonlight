@@ -7,63 +7,85 @@
     "limelightExtension.limelight.mod_config.desc": "Adds mod config screen entries to easily configure mods",
     "limelightExtension.limelight.calculator": "Calculator",
     "limelightExtension.limelight.calculator.desc": "Adds a calculator",
-    "limelightExtension.limelight.lavender": "Lavender",
-    "limelightExtension.limelight.lavender.desc": "Allows quickly opening entries from books in your inventory",
     "limelightExtension.limelight.bangs": "Bangs",
     "limelightExtension.limelight.bangs.desc": "Allows easily specifying only specific extensions with !bang syntax",
-    "limelightExtension.limelight.game_settings": "Game Settings",
-    "limelightExtension.limelight.game_settings.desc": "Control game settings directly from the command palette.",
     "limelightExtension.limelight.wiki": "Wiki",
     "limelightExtension.limelight.wiki.desc": "Queries the Minecraft wiki and various other wikis.",
+    "limelightExtension.limelight.ai": "AI Search",
+    "limelightExtension.limelight.ai.desc": "Uses an OpenAI-compatible API and optional web search to answer questions about vanilla and modded Minecraft.",
+    "limelightExtension.limelight.ai.prefix": "AI",
 
     "limelightWiki.limelight.mcwiki": "Minecraft Wiki",
 
     "text.limelight.search_hint": "Search...",
 
+    "text.limelight.ai.ask_entry": "Ask AI: \"%s\"",
+    "text.limelight.ai.hint": "Type a question after !ai (e.g. !ai how to craft Create brass funnel)",
+    "text.limelight.ai.open_settings": "Open AI & web search settings...",
+    "text.limelight.ai.screen_title": "Limelight AI",
+    "text.limelight.ai.jei": "JEI",
+    "text.limelight.ai.jei.tooltip": "Opens the most relevant item recipe or uses page in JEI.",
+    "text.limelight.ai.jei.missing": "Install JEI to open items and recipes.",
+    "text.limelight.ai.jei.not_ready": "JEI runtime is not ready yet (load into a world first).",
+    "text.limelight.ai.refresh": "Refresh",
+    "text.limelight.ai.settings": "Settings",
+    "text.limelight.ai.sources": "Sources:",
+    "text.limelight.ai.config_hint": "Configure Base URL, API Key, Model, and Web Search Provider in Limelight Settings.",
+
     "text.config.limelight.title": "Limelight",
-    "text.config.limelight.option.pauseGameWhileInScreen": "Pause game while in the screen",
-    "text.config.limelight.option.pauseGameWhileInScreen.tooltip": "If true, the Limelight screen will pause the game while in singleplayer",
+    "text.config.limelight.save": "Save",
+    "text.config.limelight.option.pauseGameWhileInScreen": "Pause game while in screen",
+    "text.config.limelight.option.pauseGameWhileInScreen.tooltip": "If enabled, Limelight pauses singleplayer while open.",
     "text.config.limelight.option.implicitWikiSearch": "Implicit wiki search",
-    "text.config.limelight.option.implicitWikiSearch.tooltip": "Allows you to search wikis without specifying a bang",
+    "text.config.limelight.option.implicitWikiSearch.tooltip": "Allows searching wikis without specifying a bang.",
     "text.config.limelight.option.theme": "Theme",
-    "text.config.limelight.option.theme.tooltip": "The theme used in the Limelight GUI",
+    "text.config.limelight.option.theme.tooltip": "The color theme used in the Limelight popup and AI view.",
     "text.config.limelight.option.horizontalPercent": "Horizontal Percent",
-    "text.config.limelight.option.horizontalPercent.tooltip": "Percent of screen width used by the Limelight popup",
+    "text.config.limelight.option.horizontalPercent.tooltip": "Percent of screen width used by the Limelight popup (20-100).",
     "text.config.limelight.option.verticalPercent": "Vertical Percent",
-    "text.config.limelight.option.verticalPercent.tooltip": "Percent of screen height used by the Limelight popup",
+    "text.config.limelight.option.verticalPercent.tooltip": "Percent of screen height used by the Limelight popup (20-100).",
     "text.config.limelight.option.showResultCounter": "Show Result Counter",
-    "text.config.limelight.option.showResultCounter.tooltip": "If true, will show a count of the results next to the search bar",
+    "text.config.limelight.option.showResultCounter.tooltip": "Shows a count of matching results next to the search bar.",
+    "text.config.limelight.option.clearJeiSearchOnClose": "Clear JEI Search on Close",
+    "text.config.limelight.option.clearJeiSearchOnClose.tooltip": "Clears JEI's search filter when closing Limelight so it stays empty in your inventory screen.",
+
+    "text.config.limelight.option.aiShowFallbackEntry": "Show AI Fallback Entry",
+    "text.config.limelight.option.aiShowFallbackEntry.tooltip": "Adds an 'Ask AI' entry at the bottom of normal searches without calling the API until selected.",
+    "text.config.limelight.option.aiBaseUrl": "AI Base URL",
+    "text.config.limelight.option.aiBaseUrl.tooltip": "OpenAI-compatible base URL (e.g. https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1).",
+    "text.config.limelight.option.aiApiKey": "AI API Key",
+    "text.config.limelight.option.aiApiKey.tooltip": "Bearer API key for the OpenAI-compatible endpoint (optional for local servers like Ollama or LM Studio).",
+    "text.config.limelight.option.aiModel": "AI Model",
+    "text.config.limelight.option.aiModel.tooltip": "Model identifier sent to /chat/completions (e.g. gpt-4o-mini, sonar, llama3.2).",
+    "text.config.limelight.option.aiFetchModels": "Fetch",
+    "text.config.limelight.option.aiFetchModels.tooltip": "Queries /models on the configured AI Base URL and opens a searchable picker.",
+    "text.config.limelight.option.aiTestConnection": "Test Connection",
+    "text.config.limelight.option.aiTestConnection.label": "Verify Endpoint",
+    "text.config.limelight.option.aiTestConnection.tooltip": "Sends a minimal request to /chat/completions using the current unsaved URL, API key, and model.",
+    "text.config.limelight.models.title": "Select AI Model",
+    "text.config.limelight.models.filter": "Filter models...",
+    "text.config.limelight.models.empty": "No matching models found.",
+    "text.config.limelight.option.aiMaxTokens": "AI Max Tokens",
+    "text.config.limelight.option.aiMaxTokens.tooltip": "Maximum tokens requested for each AI answer (64-4096).",
+    "text.config.limelight.option.aiTemperature": "AI Temperature",
+    "text.config.limelight.option.aiTemperature.tooltip": "Sampling temperature for AI responses (0.0-2.0).",
+    "text.config.limelight.option.aiReasoningEffort": "Thinking Level",
+    "text.config.limelight.option.aiReasoningEffort.tooltip": "Sets reasoning_effort sent to /chat/completions. Use Default to omit the field for non-reasoning models; Low or None gives much faster answers on supported models.",
+    "text.config.limelight.option.aiVisionMode": "Vision Mode",
+    "text.config.limelight.option.aiVisionMode.tooltip": "Captures your game view and crosshair/nearby item context before opening Limelight. Auto sends it for visual questions like 'what is this?'.",
+    "text.config.limelight.option.aiEnableWebSearch": "Enable Web Search",
+    "text.config.limelight.option.aiEnableWebSearch.tooltip": "Fetches web snippets before calling the AI model when a search provider is selected.",
+    "text.config.limelight.option.aiSearchProvider": "Web Search Provider",
+    "text.config.limelight.option.aiSearchProvider.tooltip": "Choose Tavily, Brave Search, SearXNG, or None (for models with built-in search like Perplexity sonar or OpenRouter :online).",
+    "text.config.limelight.option.aiSearchBaseUrl": "Search Base URL",
+    "text.config.limelight.option.aiSearchBaseUrl.tooltip": "Required for SearXNG (e.g. https://searx.example.com). Optional override for Tavily/Brave.",
+    "text.config.limelight.option.aiSearchApiKey": "Search API Key",
+    "text.config.limelight.option.aiSearchApiKey.tooltip": "API key for Tavily or Brave Search (optional bearer token for SearXNG).",
+    "text.config.limelight.option.aiSearchMaxResults": "Search Max Results",
+    "text.config.limelight.option.aiSearchMaxResults.tooltip": "Number of web search results sent as context to the AI (1-10).",
 
     "text.config.limelight.enum.theme.light": "Light",
     "text.config.limelight.enum.theme.dark": "Dark",
 
-    "text.config.limelight.section.extensions": "Extensions",
-    "text.config.limelight.extension_config.enabled": [
-        {
-            "text": "[",
-            "color": "gray"
-        },
-        {
-            "text": "✔",
-            "color": "#28FFBF"
-        },
-        {
-            "text": "]",
-            "color": "gray"
-        }
-    ],
-    "text.config.limelight.extension_config.disabled": [
-        {
-            "text": "[",
-            "color": "gray"
-        },
-        {
-            "text": "❌",
-            "color": "#EB1D36"
-        },
-        {
-            "text": "]",
-            "color": "gray"
-        }
-    ]
+    "text.config.limelight.section.extensions": "Extensions"
 }

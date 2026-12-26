@@ -3,60 +3,56 @@ package io.wispforest.limelight.impl.builtin.wiki;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import io.wispforest.endec.format.gson.GsonDeserializer;
 import io.wispforest.limelight.impl.Limelight;
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
-import net.minecraft.resource.ResourceFinder;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.resource.SinglePreparationResourceReloader;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
-import net.minecraft.util.profiler.Profiler;
+import io.wispforest.limelight.impl.util.EndecJsonCompat;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 
-public class WikiLoader extends SinglePreparationResourceReloader<Map<Identifier, WikiDescription<?>>> implements IdentifiableResourceReloadListener {
+public class WikiLoader extends SimplePreparableReloadListener<Map<Identifier, WikiDescription<?>>> {
     public static final Identifier ID = Limelight.id("wiki");
-    public static final IdentifiableResourceReloadListener INSTANCE = new WikiLoader();
+    public static final WikiLoader INSTANCE = new WikiLoader();
 
-    private static final ResourceFinder FINDER = ResourceFinder.json("limelight/wiki");
+    private static final FileToIdConverter FINDER = FileToIdConverter.json("limelight/wiki");
     private static final Gson GSON = new GsonBuilder().setLenient().disableHtmlEscaping().create();
     private static final Logger LOGGER = LoggerFactory.getLogger("Limelight/WikiLoader");
 
     public static Map<Identifier, WikiDescription<?>> WIKIS = Map.of();
 
-    private WikiLoader() { }
-
-    @Override
-    public Identifier getFabricId() {
-        return ID;
+    private WikiLoader() {
     }
 
     @Override
-    protected Map<Identifier, WikiDescription<?>> prepare(ResourceManager manager, Profiler profiler) {
+    protected Map<Identifier, WikiDescription<?>> prepare(ResourceManager manager, ProfilerFiller profiler) {
         Map<Identifier, WikiDescription<?>> descs = new HashMap<>();
 
-        for (var entry : FINDER.findResources(manager).entrySet()) {
+        for (var entry : FINDER.listMatchingResources(manager).entrySet()) {
             WikiDescription<?> data;
 
-            try (var reader = entry.getValue().getReader()) {
-                JsonElement element = JsonHelper.deserialize(GSON, reader, JsonElement.class);
-                data = WikiDescription.ENDEC.decodeFully(GsonDeserializer::of, element);
+            try (var reader = entry.getValue().openAsReader()) {
+                JsonElement element = GsonHelper.fromJson(GSON, reader, JsonElement.class);
+                data = EndecJsonCompat.decodeJson(WikiDescription.ENDEC, element);
             } catch (Exception e) {
                 LOGGER.warn("Could not load wiki '{}'", entry.getKey(), e);
                 continue;
             }
 
-            descs.put(FINDER.toResourceId(entry.getKey()), data);
+            descs.put(FINDER.fileToId(entry.getKey()), data);
         }
 
         return descs;
     }
 
     @Override
-    protected void apply(Map<Identifier, WikiDescription<?>> prepared, ResourceManager manager, Profiler profiler) {
+    protected void apply(Map<Identifier, WikiDescription<?>> prepared, ResourceManager manager, ProfilerFiller profiler) {
         WIKIS = prepared;
     }
 }

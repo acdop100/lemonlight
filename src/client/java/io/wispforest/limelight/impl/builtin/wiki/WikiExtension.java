@@ -2,19 +2,20 @@ package io.wispforest.limelight.impl.builtin.wiki;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import io.wispforest.limelight.api.builtin.wiki.WikiSource;
-import io.wispforest.limelight.api.entry.InvokeResultEntry;
 import io.wispforest.limelight.api.builtin.bangs.BangDefinition;
 import io.wispforest.limelight.api.builtin.bangs.BangsProvider;
+import io.wispforest.limelight.api.builtin.wiki.WikiSource;
+import io.wispforest.limelight.api.entry.InvokeResultEntry;
 import io.wispforest.limelight.api.entry.ResultEntry;
 import io.wispforest.limelight.api.entry.ResultGatherContext;
 import io.wispforest.limelight.api.extension.LimelightExtension;
 import io.wispforest.limelight.impl.Limelight;
 import io.wispforest.limelight.impl.builtin.wiki.source.BuiltinWikiSources;
+import io.wispforest.limelight.impl.util.UrlOpener;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 import java.net.URI;
@@ -32,7 +33,7 @@ public class WikiExtension implements LimelightExtension, BangsProvider {
     public static final WikiExtension INSTANCE = new WikiExtension();
 
     private static final HttpClient CLIENT = HttpClient.newBuilder()
-        .executor(Util.getDownloadWorkerExecutor())
+        .executor(Util.ioPool())
         .build();
 
     private static final Cache<URI, String> REQUEST_CACHE = CacheBuilder.newBuilder()
@@ -79,7 +80,7 @@ public class WikiExtension implements LimelightExtension, BangsProvider {
                     return ctx.cancellationToken().wrapFuture(CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString()));
                 })
                 .thenApply(res -> {
-                    if (res.statusCode() > 299) throw new IllegalStateException("Error status code " + res.statusCode()); // TODO: log?
+                    if (res.statusCode() > 299) throw new IllegalStateException("Error status code " + res.statusCode());
 
                     var body = res.body();
 
@@ -92,14 +93,14 @@ public class WikiExtension implements LimelightExtension, BangsProvider {
         }
 
         ctx.trackFuture(dataFuture.thenAccept(body -> wiki.source().gatherEntriesFromSearch(body, ctx.searchText(),
-                data -> entryConsumer.accept(new WikiSearchResultEntry(wikiId, wiki, data)))));
+            data -> entryConsumer.accept(new WikiSearchResultEntry(wikiId, wiki, data)))));
     }
 
-    private static String getUserAgent() {
+    public static String getUserAgent() {
         String limelightVersion = FabricLoader.getInstance().getModContainer("limelight").orElseThrow().getMetadata().getVersion().getFriendlyString();
-        String mcVersion = SharedConstants.getGameVersion().getId();
+        String mcVersion = SharedConstants.getCurrentVersion().id();
 
-        return "Limelight/" + limelightVersion + " (https://github.com/BasiqueEvangelist/Limelight) Minecraft/" + mcVersion;
+        return "Limelight/" + limelightVersion + " (https://github.com/wisp-forest/limelight) Minecraft/" + mcVersion;
     }
 
     @Override
@@ -118,7 +119,7 @@ public class WikiExtension implements LimelightExtension, BangsProvider {
     private record WikiSearchResultEntry(Identifier id, WikiDescription<?> wiki, WikiSource.EntryData data) implements InvokeResultEntry {
         @Override
         public void run() {
-            Util.getOperatingSystem().open(data.url());
+            UrlOpener.open(data.url());
         }
 
         @Override
@@ -132,8 +133,8 @@ public class WikiExtension implements LimelightExtension, BangsProvider {
         }
 
         @Override
-        public Text text() {
-            return Text.empty()
+        public Component text() {
+            return Component.empty()
                 .append(wiki.title())
                 .append(" > ")
                 .append(data.title());

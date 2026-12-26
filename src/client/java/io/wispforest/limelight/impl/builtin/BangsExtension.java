@@ -1,16 +1,16 @@
 package io.wispforest.limelight.impl.builtin;
 
-import io.wispforest.limelight.api.entry.SetSearchTextEntry;
 import io.wispforest.limelight.api.builtin.bangs.BangDefinition;
 import io.wispforest.limelight.api.builtin.bangs.BangsProvider;
 import io.wispforest.limelight.api.entry.ResultEntry;
 import io.wispforest.limelight.api.entry.ResultEntryGatherer;
 import io.wispforest.limelight.api.entry.ResultGatherContext;
+import io.wispforest.limelight.api.entry.SetSearchTextEntry;
 import io.wispforest.limelight.api.extension.LimelightExtension;
 import io.wispforest.limelight.api.extension.LimelightExtensions;
 import io.wispforest.limelight.impl.Limelight;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,7 +23,6 @@ public class BangsExtension implements LimelightExtension {
     public static final BangsExtension INSTANCE = new BangsExtension();
 
     private BangsExtension() {
-
     }
 
     @Override
@@ -36,7 +35,6 @@ public class BangsExtension implements LimelightExtension {
             if (!(extension instanceof BangsProvider provider)) continue;
 
             for (var bang : provider.bangs()) {
-                // TODO: check for duplicates
                 bangs.put(bang.key(), bang);
             }
         }
@@ -83,12 +81,12 @@ public class BangsExtension implements LimelightExtension {
 
         @Override
         public String entryId() {
-            return "limelight:bang/" + bang;
+            return "limelight:bang/" + bang.key();
         }
 
         @Override
-        public Text text() {
-            return Text.empty()
+        public Component text() {
+            return Component.empty()
                 .append(bang.title())
                 .append(" (!" + bang.key() + ")");
         }

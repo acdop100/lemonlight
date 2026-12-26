@@ -1,13 +1,12 @@
 package io.wispforest.limelight.impl;
 
-import io.wispforest.limelight.impl.util.ExceptionUtils;
-import io.wispforest.owo.util.Observable;
 import io.wispforest.limelight.api.entry.ResultGatherContext;
 import io.wispforest.limelight.api.util.CancellationToken;
-import io.wispforest.limelight.impl.util.ReactiveUtils;
-import net.fabricmc.fabric.api.util.TriState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import io.wispforest.limelight.impl.util.ExceptionUtils;
+import io.wispforest.limelight.impl.util.Observable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.TriState;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +23,6 @@ public class ResultGatherContextImpl implements ResultGatherContext {
     private final CancellationToken cancellationToken;
 
     private final Observable<Integer> inProgress = Observable.of(0);
-    private final Observable<Boolean> hasFinished = ReactiveUtils.map(inProgress, count -> count == 0);
 
     public ResultGatherContextImpl(String searchText, CancellationToken cancellationToken) {
         this.searchText = searchText;
@@ -44,7 +42,8 @@ public class ResultGatherContextImpl implements ResultGatherContext {
 
     @Override
     public boolean matches(String... parts) {
-        outer: for (var word : searchWords) {
+        outer:
+        for (var word : searchWords) {
             for (var part : parts) {
                 TriState state = word.matches(part);
 
@@ -83,18 +82,18 @@ public class ResultGatherContextImpl implements ResultGatherContext {
     }
 
     @Override
-    public ClientPlayerEntity player() {
-        return MinecraftClient.getInstance().player;
+    public LocalPlayer player() {
+        return Minecraft.getInstance().player;
     }
 
     @Override
-    public MinecraftClient client() {
-        return MinecraftClient.getInstance();
+    public Minecraft client() {
+        return Minecraft.getInstance();
     }
 
     private record SearchWord(String match, boolean inverted) {
         public TriState matches(String text) {
-            return StringUtils.containsIgnoreCase(text, match) ? TriState.of(!inverted) : TriState.DEFAULT;
+            return StringUtils.containsIgnoreCase(text, match) ? TriState.from(!inverted) : TriState.DEFAULT;
         }
 
         public static List<SearchWord> parseSearch(String searchText) {

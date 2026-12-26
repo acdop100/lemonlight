@@ -1,7 +1,7 @@
 package io.wispforest.limelight.api.builtin.bangs;
 
 import io.wispforest.limelight.api.entry.ResultEntryGatherer;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 /**
  * A bang definition.
@@ -10,5 +10,5 @@ import net.minecraft.text.Text;
  * @param title    the human-friendly title of this bang
  * @param gatherer the gatherer used to provide results for this bang
  */
-public record BangDefinition(String key, Text title, ResultEntryGatherer gatherer) {
+public record BangDefinition(String key, Component title, ResultEntryGatherer gatherer) {
 }

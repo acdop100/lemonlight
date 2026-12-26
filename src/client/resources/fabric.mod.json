@@ -20,14 +20,23 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-            "io.wispforest.limelight.impl.Limelight"
+			"io.wispforest.limelight.impl.Limelight"
 		],
 		"limelight": [
-            "io.wispforest.limelight.impl.builtin.BuiltinExtensions"
+			"io.wispforest.limelight.impl.builtin.BuiltinExtensions"
+		],
+		"modmenu": [
+			"io.wispforest.limelight.impl.config.LimelightModMenuIntegration"
+		],
+		"jei_mod_plugin": [
+			"io.wispforest.limelight.impl.compat.jei.LimelightJeiPlugin"
 		]
 	},
 	"mixins": [
-		"limelight.mixins.json"
+		{
+			"config": "limelight.mixins.json",
+			"environment": "client"
+		}
 	],
 	"custom": {
 		"modmenu": {
@@ -37,12 +46,14 @@
 			}
 		}
 	},
-	"accessWidener": "limelight.accesswidener",
 	"depends": {
-		"fabricloader": ">=0.15.11",
-		"minecraft": "~1.21",
-		"java": ">=21",
-		"fabric-api": "*",
-		"owo": ">=0.12.10"
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"jei": "*",
+		"modmenu": "*"
 	}
 }

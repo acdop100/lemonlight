@@ -4,7 +4,7 @@ import io.wispforest.endec.Endec;
 import io.wispforest.limelight.api.builtin.wiki.WikiSource;
 import io.wispforest.limelight.api.builtin.wiki.WikiSourceType;
 import io.wispforest.limelight.impl.Limelight;
-import net.minecraft.registry.Registry;
+import net.minecraft.core.Registry;
 
 public class BuiltinWikiSources {
     public static final WikiSourceType<MediaWikiSource> MEDIA_WIKI = register("media_wiki", MediaWikiSource.ENDEC);
@@ -15,6 +15,5 @@ public class BuiltinWikiSources {
     }
 
     public static void init() {
-
     }
 }

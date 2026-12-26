@@ -1,14 +1,14 @@
 package io.wispforest.limelight.mixin;
 
-import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.KeyMapping;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(KeyBinding.class)
+@Mixin(KeyMapping.class)
 public interface KeyBindingAccessor {
-    @Accessor
-    int getTimesPressed();
+    @Accessor("clickCount")
+    int getClickCount();
 
-    @Accessor
-    void setTimesPressed(int timesPressed);
+    @Accessor("clickCount")
+    void setClickCount(int clickCount);
 }

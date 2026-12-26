@@ -3,19 +3,19 @@ package io.wispforest.limelight.impl.builtin;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import io.wispforest.limelight.api.builtin.bangs.BangDefinition;
 import io.wispforest.limelight.api.builtin.bangs.BangsProvider;
+import io.wispforest.limelight.api.entry.InvokeResultEntry;
+import io.wispforest.limelight.api.entry.ResultEntry;
 import io.wispforest.limelight.api.entry.ResultGatherContext;
 import io.wispforest.limelight.api.extension.LimelightExtension;
-import io.wispforest.limelight.api.entry.ResultEntry;
-import io.wispforest.limelight.api.entry.InvokeResultEntry;
 import io.wispforest.limelight.impl.Limelight;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,7 +35,7 @@ public class ModConfigExtension implements LimelightExtension, BangsProvider {
     private ModConfigExtension() {
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (MOD_SCREEN_PROVIDERS != null) return;
-            if (client.getOverlay() != null) return;
+            if (client.gui.overlay() != null) return;
 
             MOD_SCREEN_PROVIDERS = getModScreenProviders();
         });
@@ -48,9 +48,12 @@ public class ModConfigExtension implements LimelightExtension, BangsProvider {
 
     @Override
     public void gatherEntries(ResultGatherContext ctx, Consumer<ResultEntry> entryConsumer) {
+        if (MOD_SCREEN_PROVIDERS == null) {
+            MOD_SCREEN_PROVIDERS = getModScreenProviders();
+        }
         for (var provider : MOD_SCREEN_PROVIDERS.entrySet()) {
             var container = FabricLoader.getInstance().getModContainer(provider.getKey()).orElse(null);
-            if (container == null) return; // bruh
+            if (container == null) continue;
 
             var entry = new ModConfigResult(container, provider.getValue());
             if (!ctx.matches(entry.text().getString(), container.getMetadata().getId())) continue;
@@ -75,13 +78,13 @@ public class ModConfigExtension implements LimelightExtension, BangsProvider {
         }
 
         @Override
-        public Text text() {
-            return Text.literal(mod.getMetadata().getName());
+        public Component text() {
+            return Component.literal(mod.getMetadata().getName());
         }
 
         @Override
         public void run() {
-            MinecraftClient.getInstance().setScreen(screenProvider.apply(null));
+            Minecraft.getInstance().gui.setScreen(screenProvider.apply(null));
         }
     }
 
@@ -95,7 +98,6 @@ public class ModConfigExtension implements LimelightExtension, BangsProvider {
                 try {
                     ModMenuApi api = entrypoint.getEntrypoint();
 
-                    // Yes, Mod Menu's API is so bad that I have to instantiate screens to figure out if a mod has one.
                     api.getProvidedConfigScreenFactories().forEach((otherModId, factory) -> {
                         var testScreen = factory.create(null);
                         if (testScreen != null) map.put(otherModId, factory::create);
