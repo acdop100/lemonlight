@@ -183,8 +183,9 @@ public final class VisionCapture {
             String blockName = state.getBlock().getName().getString();
             double dist = Math.sqrt(pos.distToCenterSqr(eyePos.x, eyePos.y, eyePos.z));
             sb.append("Crosshair directly on block: ").append(blockName)
-                .append(" (").append(blockId).append(", ")
-                .append(String.format(Locale.ROOT, "%.1f", dist)).append("m away)\n");
+                .append(" (").append(blockId);
+            appendModTag(sb, blockId);
+            sb.append(", ").append(String.format(Locale.ROOT, "%.1f", dist)).append("m away)\n");
         }
 
         // 2. Entities & dropped items inside the forward view cone (catches items floating above the crosshair!)
@@ -237,13 +238,27 @@ public final class VisionCapture {
             return "Dropped item: " + describeStack(itemEntity.getItem());
         }
         Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        return entity.getName().getString() + " (" + typeId + ")";
+        StringBuilder sb = new StringBuilder();
+        sb.append(entity.getName().getString()).append(" (").append(typeId);
+        appendModTag(sb, typeId);
+        sb.append(")");
+        return sb.toString();
     }
 
     private static String describeStack(ItemStack stack) {
         Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         String name = stack.getHoverName().getString();
         String count = stack.getCount() > 1 ? " x" + stack.getCount() : "";
-        return name + count + " (" + itemId + ")";
+        StringBuilder sb = new StringBuilder();
+        sb.append(name).append(count).append(" (").append(itemId);
+        appendModTag(sb, itemId);
+        sb.append(")");
+        return sb.toString();
+    }
+
+    private static void appendModTag(StringBuilder sb, @Nullable Identifier id) {
+        if (id != null && !id.getNamespace().equals("minecraft")) {
+            sb.append(", mod: ").append(InstalledModsContext.modDisplayName(id.getNamespace()));
+        }
     }
 }

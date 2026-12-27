@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.wispforest.limelight.impl.config.LimelightConfig;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +37,10 @@ public final class WebSearchClient {
     }
 
     public static CompletableFuture<SearchOutcome> search(HttpClient client, String userAgent, String query, LimelightConfig config) {
+        return search(client, userAgent, query, null, config);
+    }
+
+    public static CompletableFuture<SearchOutcome> search(HttpClient client, String userAgent, String query, @Nullable String modNameHint, LimelightConfig config) {
         if (!config.aiEnableWebSearch()) {
             return CompletableFuture.completedFuture(SearchOutcome.empty(null));
         }
@@ -45,7 +50,7 @@ public final class WebSearchClient {
             return CompletableFuture.completedFuture(SearchOutcome.empty(null));
         }
 
-        String searchQuery = enrichMinecraftQuery(query);
+        String searchQuery = enrichMinecraftQuery(query, modNameHint);
         int maxResults = Math.max(1, Math.min(10, config.aiSearchMaxResults()));
 
         return switch (provider) {
@@ -56,12 +61,16 @@ public final class WebSearchClient {
         };
     }
 
-    private static String enrichMinecraftQuery(String query) {
+    private static String enrichMinecraftQuery(String query, @Nullable String modNameHint) {
         String lower = query.toLowerCase();
-        if (lower.contains("minecraft") || lower.contains("mc ")) {
-            return query;
+        StringBuilder sb = new StringBuilder(query);
+        if (modNameHint != null && !modNameHint.isBlank() && !lower.contains(modNameHint.toLowerCase())) {
+            sb.append(" \"").append(modNameHint).append("\"");
         }
-        return query + " minecraft";
+        if (!lower.contains("minecraft") && !lower.contains("mc ")) {
+            sb.append(" minecraft");
+        }
+        return sb.toString();
     }
 
     private static CompletableFuture<SearchOutcome> searchTavily(HttpClient client, String userAgent, String query, int maxResults, LimelightConfig config) {

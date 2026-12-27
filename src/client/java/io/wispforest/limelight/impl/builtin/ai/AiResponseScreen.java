@@ -114,7 +114,7 @@ public class AiResponseScreen extends Screen {
 
         this.jeiButton = this.addRenderableWidget(
             Button.builder(Component.translatable("text.limelight.ai.jei"), btn -> {
-                if (response != null) {
+                if (response != null && !response.jeiDisabled()) {
                     JeiCompat.openRelevantPage(question, response.answer(), response.visionUsed(), response.jeiTarget());
                 }
             }).bounds(x, btnY, btnW, 20).build()
@@ -153,15 +153,20 @@ public class AiResponseScreen extends Screen {
         } else if (!JeiCompat.isRuntimeReady()) {
             jeiButton.active = false;
             jeiButton.setTooltip(Tooltip.create(Component.translatable("text.limelight.ai.jei.not_ready")));
+        } else if (this.response == null) {
+            jeiButton.active = false;
+            jeiButton.setTooltip(Tooltip.create(Component.translatable("text.limelight.ai.jei.tooltip")));
+        } else if (this.response.jeiDisabled()) {
+            jeiButton.active = false;
+            jeiButton.setTooltip(Tooltip.create(Component.translatable("text.limelight.ai.jei.no_match")));
         } else {
-            jeiButton.active = this.response != null;
-            String target = this.response != null
-                ? JeiCompat.previewTargetName(question, this.response.answer(), this.response.visionUsed(), this.response.jeiTarget())
-                : null;
+            String target = JeiCompat.previewTargetName(question, this.response.answer(), this.response.visionUsed(), this.response.jeiTarget());
             if (target != null) {
+                jeiButton.active = true;
                 jeiButton.setTooltip(Tooltip.create(Component.literal("Open \"" + target + "\" in JEI.")));
             } else {
-                jeiButton.setTooltip(Tooltip.create(Component.translatable("text.limelight.ai.jei.tooltip")));
+                jeiButton.active = false;
+                jeiButton.setTooltip(Tooltip.create(Component.translatable("text.limelight.ai.jei.no_match")));
             }
         }
     }

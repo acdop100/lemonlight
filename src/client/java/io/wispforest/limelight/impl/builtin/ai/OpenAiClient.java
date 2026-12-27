@@ -26,6 +26,10 @@ public final class OpenAiClient {
     private static final Pattern JEI_LINE_PATTERN = Pattern.compile(
         "(?im)^\\s*(?:\\*\\*)?JEI(?:\\s+item)?(?:\\*\\*)?\\s*:\\s*(.+?)\\s*$"
     );
+    private static final Pattern NON_ANSWER_PATTERN = Pattern.compile(
+        "\\b(i don'?t know|i do not know|i'?m not sure|i am not sure|i cannot answer|i can'?t answer|i cannot help|i can'?t help|i couldn'?t find|i could not find|not enough information|don'?t have (?:enough )?information|do not have (?:enough )?information|no information (?:about|on)|unable to (?:identify|determine|answer|tell)|can'?t (?:identify|determine|tell)|cannot (?:identify|determine|tell)|unclear what|unfamiliar with|doesn'?t appear to exist|does not appear to exist|does not exist in|not a valid minecraft|i'?m unable to)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
 
     private OpenAiClient() {
     }
@@ -64,7 +68,10 @@ public final class OpenAiClient {
             statusConsumer.accept(hasImage ? "Analyzing view..." : "Thinking...");
         }
 
-        return WebSearchClient.search(client, userAgent, question, config)
+        String modNameHint = InstalledModsContext.getBestModNameForSearch(question);
+        String installedModContext = InstalledModsContext.buildContextPrompt(question);
+
+        return WebSearchClient.search(client, userAgent, question, modNameHint, config)
             .thenCompose(searchOutcome -> {
                 statusConsumer.accept(hasImage ? "Analyzing view..." : "Thinking...");
 
@@ -92,8 +99,12 @@ public final class OpenAiClient {
                 sys.append("At the very end of your response, on a new line, output exactly: `JEI: <item name>` ")
                     .append("with the single primary Minecraft item, block, or potion name for the user's question or view ")
                     .append("(e.g. `JEI: Slimeball`, `JEI: Potion of Regeneration`, `JEI: Diamond`). ")
-                    .append("If no specific item applies, output `JEI: none`.");
+                    .append("If you cannot answer the question, are unsure, or no specific item applies, output `JEI: none`.");
                 messages.add(message("system", sys.toString()));
+
+                if (installedModContext != null && !installedModContext.isEmpty()) {
+                    messages.add(message("system", installedModContext));
+                }
 
                 if (!searchOutcome.results().isEmpty()) {
                     StringBuilder context = new StringBuilder();
@@ -216,11 +227,14 @@ public final class OpenAiClient {
         }
 
         String rawAnswer = answer.trim();
-        String jeiTarget = extractJeiTarget(rawAnswer);
+        JeiTag jeiTag = extractJeiTag(rawAnswer);
         String displayAnswer = stripJeiLines(rawAnswer);
         if (displayAnswer.isEmpty()) {
             displayAnswer = rawAnswer;
         }
+
+        boolean jeiDisabled = jeiTag.explicitlyNone() || looksLikeNonAnswer(displayAnswer);
+        String jeiTarget = jeiDisabled ? null : jeiTag.target();
 
         return new AiResponse(
             displayAnswer,
@@ -228,22 +242,35 @@ public final class OpenAiClient {
             !searchOutcome.results().isEmpty(),
             visionUsed,
             jeiTarget,
+            jeiDisabled,
             searchOutcome.warning()
         );
     }
 
-    private static String extractJeiTarget(String text) {
+    private record JeiTag(String target, boolean explicitlyNone) {
+    }
+
+    private static JeiTag extractJeiTag(String text) {
         Matcher matcher = JEI_LINE_PATTERN.matcher(text);
         String found = null;
+        boolean sawNone = false;
         while (matcher.find()) {
             String candidate = matcher.group(1).trim();
-            // Strip surrounding backticks, asterisks, or trailing punctuation
             candidate = candidate.replaceAll("^[\"`'*\\[]+|[\"`'*\\].!]+$", "").trim();
-            if (!candidate.isEmpty() && !candidate.equalsIgnoreCase("none") && !candidate.equalsIgnoreCase("n/a")) {
+            if (candidate.isEmpty()) continue;
+            if (candidate.equalsIgnoreCase("none") || candidate.equalsIgnoreCase("n/a") || candidate.equalsIgnoreCase("null")) {
+                found = null;
+                sawNone = true;
+            } else {
                 found = candidate;
+                sawNone = false;
             }
         }
-        return found;
+        return new JeiTag(found, sawNone);
+    }
+
+    private static boolean looksLikeNonAnswer(String answer) {
+        return answer != null && NON_ANSWER_PATTERN.matcher(answer).find();
     }
 
     private static String stripJeiLines(String text) {

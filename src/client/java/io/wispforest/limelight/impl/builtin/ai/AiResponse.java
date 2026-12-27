@@ -10,6 +10,7 @@ public record AiResponse(
     boolean searchUsed,
     boolean visionUsed,
     @Nullable String jeiTarget,
+    boolean jeiDisabled,
     @Nullable String searchWarning
 ) {
     public record SourceLink(String title, String url) {
