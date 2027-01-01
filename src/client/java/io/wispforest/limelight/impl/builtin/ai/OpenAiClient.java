@@ -34,10 +34,26 @@ public final class OpenAiClient {
     private OpenAiClient() {
     }
 
+    public record ChatMessage(String role, String content) {
+    }
+
     public static CompletableFuture<AiResponse> ask(
         HttpClient client,
         String userAgent,
         String question,
+        String mcVersion,
+        LimelightConfig config,
+        VisionSnapshot vision,
+        Consumer<String> statusConsumer
+    ) {
+        return ask(client, userAgent, question, List.of(), mcVersion, config, vision, statusConsumer);
+    }
+
+    public static CompletableFuture<AiResponse> ask(
+        HttpClient client,
+        String userAgent,
+        String question,
+        List<ChatMessage> history,
         String mcVersion,
         LimelightConfig config,
         VisionSnapshot vision,
@@ -119,6 +135,14 @@ public final class OpenAiClient {
                         context.append("\n");
                     }
                     messages.add(message("system", context.toString()));
+                }
+
+                if (history != null) {
+                    for (ChatMessage prev : history) {
+                        if (prev != null && prev.role() != null && prev.content() != null && !prev.content().isBlank()) {
+                            messages.add(message(prev.role(), prev.content()));
+                        }
+                    }
                 }
 
                 String userText = question;

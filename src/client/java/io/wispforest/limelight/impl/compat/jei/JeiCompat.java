@@ -1,6 +1,7 @@
 package io.wispforest.limelight.impl.compat.jei;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -43,8 +44,40 @@ public final class JeiCompat {
     private static final Pattern MULTI_SPACE = Pattern.compile("\\s+");
     private static final Pattern REGISTRY_ID_PATTERN = Pattern.compile("\\b([a-z0-9_.-]+:[a-z0-9_./-]+)\\b");
     private static final Pattern BOLD_PATTERN = Pattern.compile("\\*\\*([^*]{2,60})\\*\\*");
+    private static final Pattern RECIPE_QUERY_PATTERN = Pattern.compile(
+        "\\b(recipe|recipes|how (?:do (?:i|you|we)|can (?:i|you|we)|to) (?:make|craft|brew|smelt|cook|smith|upgrade|create|build)|ingredients? for|what do (?:i|you|we) need to (?:make|craft|brew|smelt|cook|smith|build))\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    public interface RecipePanelHandle {
+        String itemName();
+        String categoryTitle();
+        int recipeIndex();
+        int recipeCount();
+        int recipeWidth();
+        int recipeHeight();
+        void nextRecipe();
+        void prevRecipe();
+        void tick();
+        void render(GuiGraphicsExtractor graphics, int x, int y);
+        void renderOverlays(GuiGraphicsExtractor graphics);
+    }
 
     private JeiCompat() {
+    }
+
+    public static boolean looksLikeRecipeQuery(String question) {
+        return question != null && RECIPE_QUERY_PATTERN.matcher(question).find();
+    }
+
+    public static @Nullable RecipePanelHandle createRecipePanel(
+        String question,
+        String answer,
+        boolean visionUsed,
+        @Nullable String jeiTarget
+    ) {
+        if (!isModLoaded() || !looksLikeRecipeQuery(question)) return null;
+        return JeiRuntimeAccess.createRecipePanel(question, answer, visionUsed, jeiTarget);
     }
 
     public static boolean isModLoaded() {
@@ -456,6 +489,157 @@ public final class JeiCompat {
                 return true;
             }
             return false;
+        }
+
+        static @Nullable RecipePanelHandle createRecipePanel(
+            String question,
+            String answer,
+            boolean visionUsed,
+            @Nullable String jeiTarget
+        ) {
+            var runtime = LimelightJeiPlugin.getRuntime();
+            if (runtime == null) return null;
+
+            Collection<ItemStack> allIngredients = runtime.getIngredientManager()
+                .getAllIngredients(mezz.jei.api.constants.VanillaTypes.ITEM_STACK);
+
+            ItemStack stack = findBestMatch(allIngredients, question, answer, visionUsed, jeiTarget);
+            if (stack == null || stack.isEmpty()) return null;
+
+            var focusFactory = runtime.getJeiHelpers().getFocusFactory();
+            var focus = focusFactory.createFocus(
+                mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT,
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK,
+                stack
+            );
+            var focusList = List.<mezz.jei.api.recipe.IFocus<?>>of(focus);
+            var focusGroup = focusFactory.createFocusGroup(focusList);
+            var recipeManager = runtime.getRecipeManager();
+
+            List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories = recipeManager
+                .createRecipeCategoryLookup()
+                .limitFocus(focusList)
+                .get()
+                .sorted(java.util.Comparator.comparingInt(JeiRuntimeAccess::categoryPriority))
+                .toList();
+
+            List<mezz.jei.api.gui.IRecipeLayoutDrawable<?>> layouts = new ArrayList<>();
+            int maxLayouts = 12;
+            for (var category : categories) {
+                if (layouts.size() >= maxLayouts) break;
+                addLayoutsForCategory(recipeManager, category, focusList, focusGroup, layouts, maxLayouts);
+            }
+
+            if (layouts.isEmpty()) return null;
+            return new JeiRecipePanelHandle(stack.getHoverName().getString(), layouts);
+        }
+
+        private static <T> void addLayoutsForCategory(
+            mezz.jei.api.recipe.IRecipeManager recipeManager,
+            mezz.jei.api.recipe.category.IRecipeCategory<T> category,
+            List<mezz.jei.api.recipe.IFocus<?>> focusList,
+            mezz.jei.api.recipe.IFocusGroup focusGroup,
+            List<mezz.jei.api.gui.IRecipeLayoutDrawable<?>> out,
+            int maxLayouts
+        ) {
+            List<T> recipes = recipeManager.createRecipeLookup(category.getRecipeType())
+                .limitFocus(focusList)
+                .get()
+                .limit(maxLayouts - out.size())
+                .toList();
+            for (T recipe : recipes) {
+                recipeManager.createRecipeLayoutDrawable(category, recipe, focusGroup)
+                    .ifPresent(out::add);
+                if (out.size() >= maxLayouts) break;
+            }
+        }
+
+        private static int categoryPriority(mezz.jei.api.recipe.category.IRecipeCategory<?> category) {
+            String id = category.getRecipeType().getUid().toString().toLowerCase(Locale.ROOT);
+            if (id.contains("crafting")) return 0;
+            if (id.contains("brewing")) return 1;
+            if (id.contains("cooking_pot") || id.contains("cooking")) return 2;
+            if (id.contains("smelting") || id.contains("furnace")) return 3;
+            if (id.contains("blasting")) return 4;
+            if (id.contains("smoking")) return 5;
+            if (id.contains("smithing")) return 6;
+            if (id.contains("cutting")) return 7;
+            if (id.contains("stonecutting")) return 8;
+            if (id.contains("campfire")) return 9;
+            if (id.contains("information") || id.contains("info")) return 50;
+            return 20;
+        }
+
+        private static final class JeiRecipePanelHandle implements RecipePanelHandle {
+            private final String itemName;
+            private final List<mezz.jei.api.gui.IRecipeLayoutDrawable<?>> layouts;
+            private int index = 0;
+
+            JeiRecipePanelHandle(String itemName, List<mezz.jei.api.gui.IRecipeLayoutDrawable<?>> layouts) {
+                this.itemName = itemName;
+                this.layouts = layouts;
+            }
+
+            private mezz.jei.api.gui.IRecipeLayoutDrawable<?> current() {
+                return layouts.get(index);
+            }
+
+            @Override
+            public String itemName() {
+                return itemName;
+            }
+
+            @Override
+            public String categoryTitle() {
+                return current().getRecipeCategory().getTitle().getString();
+            }
+
+            @Override
+            public int recipeIndex() {
+                return index;
+            }
+
+            @Override
+            public int recipeCount() {
+                return layouts.size();
+            }
+
+            @Override
+            public int recipeWidth() {
+                return current().getRect().getWidth();
+            }
+
+            @Override
+            public int recipeHeight() {
+                return current().getRect().getHeight();
+            }
+
+            @Override
+            public void nextRecipe() {
+                index = (index + 1) % layouts.size();
+            }
+
+            @Override
+            public void prevRecipe() {
+                index = (index - 1 + layouts.size()) % layouts.size();
+            }
+
+            @Override
+            public void tick() {
+                current().tick();
+            }
+
+            @Override
+            public void render(GuiGraphicsExtractor graphics, int x, int y) {
+                var layout = current();
+                layout.setPosition(x, y);
+                layout.drawRecipe(graphics);
+            }
+
+            @Override
+            public void renderOverlays(GuiGraphicsExtractor graphics) {
+                current().drawOverlays(graphics);
+            }
         }
     }
 }

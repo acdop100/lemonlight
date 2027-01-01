@@ -73,10 +73,21 @@ public class AiExtension implements LimelightExtension, BangsProvider {
         CompletableFuture<VisionSnapshot> snapshotFuture,
         Consumer<String> statusConsumer
     ) {
-        boolean useVision = VisionCapture.shouldUseVision(question, Limelight.CONFIG) && snapshotFuture != null;
+        return queryConversation(question, List.of(), bypassCache, snapshotFuture, statusConsumer);
+    }
 
-        // Do not serve stale cached answers for visual queries, since what the player is looking at changes!
-        if (!useVision && !bypassCache) {
+    public static CompletableFuture<AiResponse> queryConversation(
+        String question,
+        List<OpenAiClient.ChatMessage> history,
+        boolean bypassCache,
+        CompletableFuture<VisionSnapshot> snapshotFuture,
+        Consumer<String> statusConsumer
+    ) {
+        boolean isFirstTurn = history == null || history.isEmpty();
+        boolean useVision = isFirstTurn && VisionCapture.shouldUseVision(question, Limelight.CONFIG) && snapshotFuture != null;
+
+        // Do not serve stale cached answers for visual queries or multi-turn follow-ups!
+        if (isFirstTurn && !useVision && !bypassCache) {
             AiResponse cached = RESPONSE_CACHE.getIfPresent(cacheKey(question));
             if (cached != null) {
                 return CompletableFuture.completedFuture(cached);
@@ -96,9 +107,9 @@ public class AiExtension implements LimelightExtension, BangsProvider {
         }
 
         return resolvedVision.thenCompose(vision ->
-            OpenAiClient.ask(CLIENT, WikiExtension.getUserAgent(), question, mcVersion, Limelight.CONFIG, vision, statusConsumer)
+            OpenAiClient.ask(CLIENT, WikiExtension.getUserAgent(), question, history == null ? List.of() : history, mcVersion, Limelight.CONFIG, vision, statusConsumer)
                 .thenApply(response -> {
-                    if (!useVision) {
+                    if (isFirstTurn && !useVision) {
                         RESPONSE_CACHE.put(cacheKey(question), response);
                     }
                     return response;
